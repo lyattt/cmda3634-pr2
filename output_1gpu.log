@@ -1,0 +1,14 @@
+Arguments: Namespace(batch_size=32, epochs=50, lr=0.001, target_accuracy=0.85, patience=2, model='WideResNet', num_nodes=1, node_id=0, num_gpus=1) 
+
+World size = 1
+Using 1 node(s), 1 GPU(s) per node
+
+Epoch =  1: Epoch Time = 27.403, Cumul. Time = 27.403, Samples/Sec = 1824.020, Training Accuracy = 0.461, Validation Loss = 1.064, Validation Accuracy = 0.614
+Epoch =  2: Epoch Time = 17.689, Cumul. Time = 45.092, Samples/Sec = 2825.741, Training Accuracy = 0.640, Validation Loss = 0.793, Validation Accuracy = 0.724
+Epoch =  3: Epoch Time = 17.770, Cumul. Time = 62.862, Samples/Sec = 2812.886, Training Accuracy = 0.708, Validation Loss = 0.659, Validation Accuracy = 0.775
+Epoch =  4: Epoch Time = 17.797, Cumul. Time = 80.658, Samples/Sec = 2808.635, Training Accuracy = 0.751, Validation Loss = 0.622, Validation Accuracy = 0.787
+Epoch =  5: Epoch Time = 17.836, Cumul. Time = 98.495, Samples/Sec = 2802.368, Training Accuracy = 0.776, Validation Loss = 0.627, Validation Accuracy = 0.795
+Epoch =  6: Epoch Time = 17.868, Cumul. Time = 116.362, Samples/Sec = 2797.419, Training Accuracy = 0.800, Validation Loss = 0.486, Validation Accuracy = 0.837
+Epoch =  7: Epoch Time = 17.885, Cumul. Time = 134.248, Samples/Sec = 2794.698, Training Accuracy = 0.818, Validation Loss = 0.428, Validation Accuracy = 0.855
+Epoch =  8: Epoch Time = 17.875, Cumul. Time = 152.122, Samples/Sec = 2796.372, Training Accuracy = 0.832, Validation Loss = 0.405, Validation Accuracy = 0.861
+Early stopping after epoch 8

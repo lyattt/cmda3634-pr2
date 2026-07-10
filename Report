@@ -1,0 +1,33 @@
+
+Changing the original file to DDP took multiple key steps. In the original cifar10.py , everything ran as a single process, so there was no need for coordination. In cifar10_ddp.py, we added a setup_process_group() function that calls dist.init_process_group(backend="nccl", rank=global_rank, world_size=world_size ). This step is like setting up communication between all the GPUs so they know about each other. Without it, each GPU would train its own model independently with no sharing. The NCCL backend is used because it is designed to make communication between GPUs fast and efficient.
+
+Inside setup_process_group(), we compute two important values called world_size and global_rank. The world_size represents the total number of processes, which is the same as the number of GPUs being used. The global_rank gives each process a unique ID. For example, if there are two GPUs, one process will have rank 0 and the other will have rank 1. These values allow PyTorch to understand how many processes are running and how they are organized. 
+In the original script, everything was hardcoded to run on GPU 0. In the DDP version, each process is assigned its own GPU using the local_rank. This means that process 0 runs on GPU 0 and process 1 runs on GPU 1. This prevents multiple processes from trying to use the same GPU, which would slow down training.
+Originally, the DataLoader used shuffle=True, which meant that every GPU would see the same dataset in a different order. In the DDP version, we use a DistributedSampler instead. This sampler splits the dataset so that each GPU only sees a portion of the data. For example, with two GPUs and 50,000 images, each GPU would process 25,000 different images. This avoids duplicate work and improves efficiency. 
+At the beginning of each epoch, we call train_sampler.set_epoch(epoch). This ensures that the data is shuffled differently every time. Without this step, each GPU would see the same data split in the same order for every epoch, which can hurt training performance. In the original script, regular shuffling handled this automatically.
+After moving the model to the correct GPU, we wrap it using DDP(model, device_ids=[local_rank]). This is the main part of distributed training. During training, each GPU computes gradients, and DDP automatically averages them across all GPUs before updating the model. This keeps all versions of the model synchronized. 
+In the original script, downloading the dataset was simple because there was only one process. In the DDP version, multiple processes could try to download the dataset at the same time, which can cause errors. To avoid this, only the process with rank 0 downloads the data, and the others wait using dist.barrier(). Once the download is complete, all processes continue.
+Since each GPU only processes part of the dataset, its accuracy and loss values are not complete. We use dist.all_reduce to average these values across all GPUs so we get the overall results. For throughput, which measures images processed per second, we add the values from all GPUs because the total speed is the sum of their work. 
+With multiple processes running, every print statement would appear multiple times. To keep the output clean, we only allow the process with global_rank equal to 0 to print. This makes the logs easier to read and similar to a single-GPU run. 
+The original script ran as a single process. In the DDP version, we use mp.spawn(...) to start one process per GPU. Each process runs the same function but works on a different GPU. This is what allows the program to run in parallel and speed up training.
+
+Arguments: Namespace(batch_size=32, epochs=50, lr=0.001, target_accuracy=0.85, patience=2, model='WideResNet', num_nodes=1, node_id=0, num_gpus=2) 
+
+World size = 2
+Using 1 node(s), 2 GPU(s) per node
+
+Epoch =  1: Epoch Time = 23.717, Cumul. Time = 23.717, Samples/Sec = 2107.512, Training Accuracy = 0.436, Validation Loss = 1.156, Validation Accuracy = 0.588
+Epoch =  2: Epoch Time = 13.224, Cumul. Time = 36.941, Samples/Sec = 3779.772, Training Accuracy = 0.625, Validation Loss = 0.978, Validation Accuracy = 0.680
+Epoch =  3: Epoch Time = 12.983, Cumul. Time = 49.924, Samples/Sec = 3849.891, Training Accuracy = 0.697, Validation Loss = 0.675, Validation Accuracy = 0.774
+Epoch =  4: Epoch Time = 13.466, Cumul. Time = 63.390, Samples/Sec = 3711.928, Training Accuracy = 0.743, Validation Loss = 0.630, Validation Accuracy = 0.785
+Epoch =  5: Epoch Time = 12.983, Cumul. Time = 76.373, Samples/Sec = 3850.071, Training Accuracy = 0.772, Validation Loss = 0.564, Validation Accuracy = 0.806
+Epoch =  6: Epoch Time = 12.849, Cumul. Time = 89.222, Samples/Sec = 3890.058, Training Accuracy = 0.794, Validation Loss = 0.574, Validation Accuracy = 0.801
+Epoch =  7: Epoch Time = 12.959, Cumul. Time = 102.180, Samples/Sec = 3857.201, Training Accuracy = 0.814, Validation Loss = 0.515, Validation Accuracy = 0.825
+Epoch =  8: Epoch Time = 13.079, Cumul. Time = 115.259, Samples/Sec = 3821.698, Training Accuracy = 0.830, Validation Loss = 0.430, Validation Accuracy = 0.855
+Epoch =  9: Epoch Time = 13.019, Cumul. Time = 128.278, Samples/Sec = 3839.359, Training Accuracy = 0.842, Validation Loss = 0.414, Validation Accuracy = 0.860
+Early stopping after epoch 9
+
+The stopping criterion was a validation accuracy of 0.85. The criterion is first met at epoch 8. At epoch 8, the cumulative training time is 115.259 seconds.  The training completed after epoch 9 with a total cumulative time of 128.278 seconds.
+
+Optimization:
+ 
